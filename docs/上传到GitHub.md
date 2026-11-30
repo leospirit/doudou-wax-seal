@@ -1,4 +1,4 @@
-# 上传到自己的 GitHub
+﻿# 上传到自己的 GitHub
 
 仓库已经在本地做好了（`git init` + 首次 commit 已完成），只差一个远程地址。
 
@@ -47,6 +47,9 @@ https://<你的用户名>.github.io/doudou-wax-seal/index.html?seal=30112&wax=3&
 
 ## 换一台电脑继续改
 
+> 详细清单见 [新电脑部署手册.md](新电脑部署手册.md)。
+
+
 ```bash
 git clone https://github.com/<你的用户名>/doudou-wax-seal.git
 cd doudou-wax-seal
@@ -68,3 +71,4 @@ git push
 - `single-file/doudou-seal.html` 也是生成物（`python tools/bundle_single.py`），改完 `site/` 记得重打一次。
 - 仓库里不含上游站点的构建产物，只有本项目的源码与素材。
 - 校徽图形归学校所有，别拿去商用。
+
