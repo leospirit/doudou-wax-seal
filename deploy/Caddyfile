@@ -1,0 +1,21 @@
+# 豆豆火漆 · Caddy 配置（比 nginx 省事：证书自动申请续期）
+#
+# 用法：
+#   apt install caddy
+#   cp Caddyfile /etc/caddy/Caddyfile
+#   systemctl reload caddy
+#
+# 把 site/ 传到 /var/www/doudou 即可，Caddy 会自动为域名签 Let's Encrypt 证书。
+
+seal.example.com {                      # ← 换成你的域名（DNS 要先指到这台 VPS）
+    root * /var/www/doudou
+    encode gzip zstd
+
+    @html path / /index.html
+    header @html Cache-Control "no-cache, must-revalidate"
+
+    @assets path *.js *.css *.woff2 *.webp *.png *.jpg *.svg
+    header @assets Cache-Control "public, max-age=604800"
+
+    file_server
+}

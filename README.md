@@ -68,6 +68,10 @@ scripts/                 本地启动脚本
 
 ## 部署
 
+> 自建 VPS 的完整步骤、自检清单、常见故障排查：[deploy/README-部署到VPS.md](deploy/README-部署到VPS.md)
+> nginx / Caddy / Docker 三种配置都在 deploy/。
+
+
 - **GitHub Pages**：仓库 Settings → Pages → Source 选 *GitHub Actions*，推到 `main` 即自动发布（`.github/workflows/pages.yml` 已备好）。
 - **VPS / 任意静态托管**：把 `site/` 内容拷进根目录即可，无构建步骤。
 
@@ -90,3 +94,4 @@ https://<你的用户名>.github.io/doudou-wax-seal/index.html?seal=30112&wax=2&
 `msg` 就是发信人写下的正文（`b64u(JSON({date,dear,body,sign,...}))`），由「点分享」时自动拼进链接；
 不带 `msg` 的链接（例如手写的演示链接）读的是内置样板信（Keats / Ballou）。
 想直接看拆开后的样子，在链接后加 `&open=1`。
+
