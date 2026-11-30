@@ -1,4 +1,4 @@
-# 依赖 / 系统垃圾
+﻿# 依赖 / 系统垃圾
 node_modules/
 __pycache__/
 *.pyc
@@ -13,3 +13,7 @@ Thumbs.db
 *.log
 dist/
 tmp/
+
+# 示例脚本的产物（examples/anchor-emblem/apply.py）
+build/
+

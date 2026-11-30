@@ -48,6 +48,9 @@ scripts\start-windows.bat                        # Windows 双击
 
 ## 目录
 
+> 仓库里放了哪些、为什么没放上游镜像/压缩包：见 [docs/归档说明.md](docs/归档说明.md)。可选的锚印章与中文样板信在 [examples/](examples/)。
+
+
 ```
 site/                    可运行站点（index.html + styles/ + js/ + desk/ + fonts/）
 single-file/             单文件版，双击即开，便于分发
@@ -96,5 +99,6 @@ https://<你的用户名>.github.io/doudou-wax-seal/index.html?seal=30112&wax=2&
 `msg` 就是发信人写下的正文（`b64u(JSON({date,dear,body,sign,...}))`），由「点分享」时自动拼进链接；
 不带 `msg` 的链接（例如手写的演示链接）读的是内置样板信（Keats / Ballou）。
 想直接看拆开后的样子，在链接后加 `&open=1`。
+
 
 
