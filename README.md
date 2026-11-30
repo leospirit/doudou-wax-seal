@@ -1,4 +1,4 @@
-# 豆豆火漆 · Wax Seal
+﻿# 豆豆火漆 · Wax Seal
 
 把「北京市海淀区太平路小学」的豆豆校徽做成的一枚网页火漆印章：写信 → 折信 → 选纸选蜡 → 压印 → 封口 → 发链接。
 纯静态前端，无构建、无后端、无依赖；`site/` 直接静态托管即可，`single-file/doudou-seal.html` 双击就能跑。
@@ -74,3 +74,19 @@ scripts/                 本地启动脚本
 ## 许可
 
 代码沿用上游作品的授权习惯；校徽图形归北京市海淀区太平路小学所有，仅作校内/个人使用，请勿商用。
+
+## 收信人怎么拆信
+
+分享出去的链接形如：
+
+```
+https://<你的用户名>.github.io/doudou-wax-seal/index.html?seal=30112&wax=2&paper=0&e=4&msg=<base64url>
+```
+
+1. 对方打开 → 看到的是一封**封好的信封**（豆豆火漆压在封口上），底栏写「A letter, sealed for you / Someone sealed it for you」。
+2. 点一下**蜡封本身** → 蜡封裂开落下 → 信纸展开，读到正文；多页时点「Next page」翻。
+3. 底栏「Seal your own」= 对方也想自己写一封。
+
+`msg` 就是发信人写下的正文（`b64u(JSON({date,dear,body,sign,...}))`），由「点分享」时自动拼进链接；
+不带 `msg` 的链接（例如手写的演示链接）读的是内置样板信（Keats / Ballou）。
+想直接看拆开后的样子，在链接后加 `&open=1`。

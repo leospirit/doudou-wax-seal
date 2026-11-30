@@ -189,6 +189,7 @@ function applyPlace() {
   Object.assign(placed, { x: state.x, y: state.y, scale: state.scale })
   placeGrab()
   applyLight()
+  placeUnsealHit()
 }
 function setScale(k, commit = true) {
   state.scale = Math.min(SIZE_MAX, Math.max(SIZE_MIN, k))
@@ -852,12 +853,15 @@ function setModeRaw(mode) {
   setText($('sealIt'), mode === 'done' ? 'Seal your own' : mode === 'set' ? setLabel() : mode === 'write' || (mode === 'intro' && write.from === 'write') ? 'Seal the letter' : mode === 'letter' && moreToRead() ? 'Next page' : 'Fold the letter')
   if (DESK) setIcon($('sealIt'), iconFor($('sealIt').textContent), true)
   $('sealIt').disabled = mode === 'intro' || (mode === 'write' && !writeHasWords())
-  $('sealHint').textContent = mode === 'done' ? 'or tap the seal to pour it again' : 'or press Enter'
+  $('sealHint').textContent = mode === 'done' ? (document.body.dataset.recipient ? 'Tap the seal to break it open' : 'or tap the seal to pour it again') : 'or press Enter'
   if (mode === 'set') { $('stage').classList.add('cine'); $('world').style.transform = ''; drawStamper(camAt(0), SET_H); $('stage').classList.remove('cine'); $('stage').classList.add('holding') }
   else $('stage').classList.remove('holding')
   summary()
+  placeUnsealHit()
 }
 const PAGE_QUERY = new URLSearchParams(location.search)
+const b64u = s => btoa(String.fromCharCode.apply(null, new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))
 let shareBase = '', startOver = () => { location.href = location.pathname }
 /* embed:start */
 const EMBED = PAGE_QUERY.has('embed') && window.parent !== window
@@ -1458,6 +1462,7 @@ let shareBlob = null, shareBuilding = null
 function shareUrl() {
   const u = new URL(shareBase || location.pathname, location.href)
   u.searchParams.set('seal', code()); u.searchParams.set('wax', state.wax); u.searchParams.set('paper', state.paper); u.searchParams.set('e', emblemIndex())
+  if (write.from === 'write' && CONTENT && CONTENT.body) { try { u.searchParams.set('msg', b64u(JSON.stringify(CONTENT))) } catch (e) {} }
   if (state.mode === 'text') { u.searchParams.set('text', $('text').value.trim().toUpperCase().slice(0, 3)); const fi = [...$('font').options].findIndex(o => o.value === $('font').value); if (fi > 0) u.searchParams.set('f', fi) }
   return u.href
 }
@@ -1530,6 +1535,8 @@ function readShared() {
     else if (em.motif === undefined) { state.mode = 'text'; $('text').value = (PAGE_QUERY.get('text') || 'SN').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase(); const fi = num('f', $('font').options.length); if (fi !== null) $('font').selectedIndex = fi }
     else { state.mode = 'logo'; state.motif = em.motif }
   }
+  const msg = PAGE_QUERY.get('msg')
+  if (msg) { try { const o = JSON.parse(unb64u(msg)); if (o && typeof o.body === 'string') CONTENT = { ...o } } catch (e) {} }
   document.body.dataset.recipient = '1'
   return true
 }
@@ -2364,6 +2371,62 @@ function focusWrite() {
   const el = writeText('wDear') ? $('wBody') : $('wDear')
   el.focus({ preventScroll: true }); placeCaret(el, el.textContent.length); refreshWrite()
 }
+let unsealHit = null
+function placeUnsealHit() {
+  /* done 模式（收信人）里 start 那张 hero 整块是隐藏的，.seal-hit 摸不到，
+     所以在蜡封上现挂一块热区，位置/大小跟着蜡走 */
+  const stage = $('stage')
+  const active = document.body.dataset.recipient && stage.dataset.mode === 'done'
+  if (!active) { if (unsealHit) { unsealHit.remove(); unsealHit = null } return }
+  const wax = $('dome') || $('sealG')
+  if (!wax) return
+  if (!unsealHit) {
+    unsealHit = document.createElement('button')
+    unsealHit.id = 'unsealHit'
+    unsealHit.type = 'button'
+    unsealHit.setAttribute('aria-label', 'Break the seal and read the letter')
+    unsealHit.style.cssText = 'position:absolute;transform:translate(-50%,-50%);border:0;padding:0;' +
+      'border-radius:50%;background:none;cursor:pointer;z-index:7;outline-offset:6px'
+    unsealHit.addEventListener('click', unseal)
+    stage.appendChild(unsealHit)
+  }
+  const s2 = stage.getBoundingClientRect(), r = wax.getBoundingClientRect()
+  const d = Math.max(56, Math.max(r.width, r.height) * 1.15)
+  unsealHit.style.left = (r.left - s2.left + r.width / 2) + 'px'
+  unsealHit.style.top = (r.top - s2.top + r.height / 2) + 'px'
+  unsealHit.style.width = d + 'px'
+  unsealHit.style.height = d + 'px'
+}
+
+/* 收信人模式下，蜡封热区可能被 #world 盖住（elementFromPoint 落到 world），
+   所以再在 stage 上做一次几何命中：点到蜡封圆圈内就算拆封 */
+$('stage').addEventListener('click', e => {
+  if (!document.body.dataset.recipient || $('stage').dataset.mode !== 'done') return
+  const wax = ($('dome') || $('sealG'))
+  if (!wax) return
+  const r = wax.getBoundingClientRect()
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+  const rad = Math.max(r.width, r.height) * .62
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) <= rad) { e.preventDefault(); unseal() }
+}, true)
+
+function unseal() {
+  /* 收信人专用：点一下蜡封 → 蜡封裂开落下 → 展开信纸 */
+  if ($('stage').dataset.mode !== 'done' || !document.body.dataset.recipient) return
+  const g = $('sealG'), sh = $('shadowG'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reveal = () => {
+    for (const el of [g, sh]) if (el) el.style.visibility = 'hidden'
+    setMode('letter')
+  }
+  if (reduce || !g || !g.animate) return reveal()
+  try {
+    g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px) scale(.86)' }],
+      { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' })
+    if (sh) sh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' })
+  } catch (e) {}
+  setTimeout(reveal, 420)
+}
+
 async function openFromStart(target) {
   if (opening || $('stage').dataset.mode !== 'start') return
   opening = true
@@ -2438,7 +2501,8 @@ function goBack() {
   if (mode === 'set') backToLetter(); else goHome()
 }
 $('startWrite').onclick = () => openFromStart('write')
-$('startRead').onclick = $('sealHit').onclick = () => openFromStart('letter')
+$('startRead').onclick = () => openFromStart('letter')
+$('sealHit').onclick = () => (document.body.dataset.recipient && $('stage').dataset.mode === 'done') ? unseal() : openFromStart('letter')
 $('goBack').onclick = goBack
 $('skipIt').onclick = doSkip
 $('writeOwn').onclick = () => {
@@ -2501,6 +2565,8 @@ if (!SHARED) for (const g of ['sealG', 'shadowG']) $(g).style.visibility = 'hidd
 buildLetter()
 const STARTS = DESK && !SHARED && !PAGE_QUERY.has('letter')
 setMode(SHARED ? 'done' : STARTS ? 'start' : 'letter')
+/* demo hook: ?open 直接拆封（也方便截图/自测） */
+if (PAGE_QUERY.has('open')) setTimeout(unseal, 500)
 /* demo hook（仅此 fork）: ?dock 直接落到调戏台，方便看蜡封选项 */
 if (PAGE_QUERY.has('dock')) setTimeout(() => {
   document.body.dataset.step = 'set'; $('stage').dataset.mode = 'set'
@@ -2566,6 +2632,8 @@ if (document.fonts) document.fonts.ready.then(applyEmblem)
 window.addEventListener('orientationchange', () => setTimeout(() => window.dispatchEvent(new Event('resize')), 320))
 window.addEventListener('resize', () => { if (matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches !== PHONE) { location.reload(); return } SET_H = setHeight(); frameScene(); measure(); applySurface(); applyPlace(); applyLight(); faceSize = 0; if ($('stage').dataset.mode === 'set') { drawStamper(camAt(0), SET_H); syncWheels() } if ($('stage').dataset.mode === 'letter') { repaginate(); drawIntro(introAt(0)); queueBake() } if ($('stage').dataset.mode === 'write') { drawIntro(introAt(0)); queueBake(); refreshWrite() } if ($('stage').dataset.mode === 'start') { poseStart(); queueBake() } })
 window.__seal = { svgSnapshot, openFromStart, shareUrl, buildShareImage, get shareBlob() { return shareBlob }, LITE, bakeDone, bakeReady, introAt, drawIntro, stampArrive, warmArrival, bakeIntro, resetIntro, endIntro, foldLetter, IT, state, renderAll, press, seal, setMode, drawStamper, setPool, placeFace, prepareSnaps, showSnap, camAt, applyCamera, frameAt, seedLight, syncDials, showTab, markPresets, markFonts, applyLight, applyPaperLight, lampFrom, LAMP_HOME, applyPlace, previewPlace, setScale, applyPaper, PAPERS, applyShape, applySurface, applyEmblem, useSeed, FAMILIES, WAXES, MOTIFS }
+
+
 
 
 
