@@ -1,0 +1,1 @@
+{const r=document.documentElement,q=new URLSearchParams(location.search),phone=matchMedia('(max-width:700px),(pointer:coarse) and (max-height:500px)').matches;r.dataset.layout=phone?'phone':'desk';if(!phone&&!q.has('letter')&&!q.has('seal'))r.dataset.boot='home'}
